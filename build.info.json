@@ -5,7 +5,7 @@
     "edition": "Universal",
 
     "loaders": [
-        "fabric", "forge", "neoforge", "quilt"
+        "Fabric", "Forge", "NeoForge", "Quilt"
     ],
     "game_versions": [
         "1.8", "1.8.8", "1.8.9",
