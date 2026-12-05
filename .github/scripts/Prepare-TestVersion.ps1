@@ -7,6 +7,7 @@ param(
     [Parameter(Mandatory)][string]$MinecraftVersion,
     [Parameter(Mandatory)][string]$MinecraftJsonUrl,
     [string]$MinecraftJsonSha1 = "",
+    [string]$GameVersion = "",
     [string]$InstallersJson = $env:INSTALLERS
 )
 
@@ -504,7 +505,8 @@ foreach ($versionObject in $allVersions) {
     # Extra arguments contributed by ExternalArgs.psd1 for this loader + game version.
     if ($clientLoaders.ContainsKey($versionId)) {
         $loader = [string]$clientLoaders[$versionId]
-        $gameVersion = [version]$MinecraftVersion
+        # Snapshots are not System.Version values; the matrix supplies the equivalent release version.
+        $compareVersion = if ($GameVersion) { [version]$GameVersion } else { [version]$MinecraftVersion }
         foreach ($entry in @($ExternalArgs.Args)) {
             $matched = $false
             foreach ($rule in @($entry.Matrix)) {
@@ -512,7 +514,7 @@ foreach ($versionObject in $allVersions) {
                 $range = @($rule.VersionRange)
                 # VersionRange is a flat list of inclusive [min, max] pairs.
                 for ($index = 0; $index + 1 -lt $range.Count; $index += 2) {
-                    if ($gameVersion -ge [version][string]$range[$index] -and $gameVersion -le [version][string]$range[$index + 1]) { $matched = $true; break }
+                    if ($compareVersion -ge [version][string]$range[$index] -and $compareVersion -le [version][string]$range[$index + 1]) { $matched = $true; break }
                 }
                 if ($matched) { break }
             }
