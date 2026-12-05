@@ -1,0 +1,41 @@
+name: Snapshot Sweep
+
+# Temporary workflow: test every snapshot and release from 18w43b through 26.3.
+# Push to temp/snapshot-sweep triggers it; it does not publish releases or object storage.
+on:
+  push:
+    branches: [temp/snapshot-sweep]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/build
+        with:
+          artifact-name: CustomSkinLoader-Snapshot-${{ github.run_number }}
+
+  test-1:
+    name: Test Shard 1
+    needs: build
+    uses: ./.github/workflows/test.yml
+    with:
+      artifact-name: CustomSkinLoader-Snapshot-${{ github.run_number }}
+      version-range: '18w43b..26.3'
+      shard-index: '0'
+      shard-count: '2'
+      artifact-suffix: '-1'
+
+  test-2:
+    name: Test Shard 2
+    needs: build
+    uses: ./.github/workflows/test.yml
+    with:
+      artifact-name: CustomSkinLoader-Snapshot-${{ github.run_number }}
+      version-range: '18w43b..26.3'
+      shard-index: '1'
+      shard-count: '2'
+      artifact-suffix: '-2'
