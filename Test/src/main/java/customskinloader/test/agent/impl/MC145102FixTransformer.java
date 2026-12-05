@@ -35,7 +35,11 @@ public class MC145102FixTransformer implements ClassFileTransformer {
 
     public MC145102FixTransformer() {
         try (InputStream is = ClassLoader.getSystemResourceAsStream("version.json");
-             InputStreamReader isr = new InputStreamReader(is)) {
+             InputStreamReader isr = is == null ? null : new InputStreamReader(is)) {
+            // Very old clients (18w43b..18w47a) do not embed version.json; skip the workaround there.
+            if (isr == null) {
+                return;
+            }
             StringBuilder sb = new StringBuilder();
             char[] buffer = new char[4096];
             int len;
@@ -55,6 +59,9 @@ public class MC145102FixTransformer implements ClassFileTransformer {
 
     @Override
     public byte[] transform(ClassLoader loader, String className, Class<?> classBeingRedefined, ProtectionDomain protectionDomain, byte[] classfileBuffer) {
+        if (this.version == null) {
+            return null;
+        }
         if ("net/minecraft/class_310".equals(className)) {
             return transformMinecraft(loader, classfileBuffer, targetFor(this.version, false));
         } else if ("net/minecraft/client/Minecraft".equals(className)) {
