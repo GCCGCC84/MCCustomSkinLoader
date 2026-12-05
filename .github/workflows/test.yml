@@ -7,6 +7,26 @@ on:
         description: Name of the artifact uploaded by the build action
         required: true
         type: string
+      version-range:
+        description: Temporary sweep range "start..end"; empty uses build.info.json
+        required: false
+        type: string
+        default: ''
+      shard-index:
+        description: Zero-based shard index for a temporary sweep
+        required: false
+        type: string
+        default: ''
+      shard-count:
+        description: Number of shards for a temporary sweep
+        required: false
+        type: string
+        default: ''
+      artifact-suffix:
+        description: Suffix that keeps artifacts unique when this workflow is called multiple times
+        required: false
+        type: string
+        default: ''
 
 jobs:
   prepare:
@@ -32,13 +52,17 @@ jobs:
       - name: Upload test installer
         uses: actions/upload-artifact@v7
         with:
-          name: test-installer
+          name: test-installer${{ inputs.artifact-suffix }}
           path: Test/build/libs/*.jar
           if-no-files-found: error
 
       - name: Prepare test matrix
         id: prepare
         shell: pwsh
+        env:
+          VERSION_RANGE: ${{ inputs.version-range }}
+          SHARD_INDEX: ${{ inputs.shard-index }}
+          SHARD_COUNT: ${{ inputs.shard-count }}
         run: ./.github/scripts/Prepare-TestMatrix.ps1
 
   test:
@@ -60,7 +84,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: test-installer
+          name: test-installer${{ inputs.artifact-suffix }}
           path: Test/run/client
 
       - name: Prepare test environment
@@ -71,7 +95,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           Get-ChildItem Test/run/client/mods -File -Exclude *.jar | Remove-Item
-          ./.github/scripts/Prepare-TestVersion.ps1 -MinecraftVersion '${{ matrix.version }}' -MinecraftJsonUrl '${{ matrix.json_url }}' -MinecraftJsonSha1 '${{ matrix.json_sha1 }}'
+          ./.github/scripts/Prepare-TestVersion.ps1 -MinecraftVersion '${{ matrix.version }}' -MinecraftJsonUrl '${{ matrix.json_url }}' -MinecraftJsonSha1 '${{ matrix.json_sha1 }}' -GameVersion '${{ matrix.game_version }}'
 
       - name: Run test
         shell: pwsh
@@ -86,7 +110,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-diagnostics-${{ matrix.version }}
+          name: test-diagnostics${{ inputs.artifact-suffix }}-${{ matrix.version }}
           path: |
             installer-logs
             Test/run/*/crash-reports
@@ -106,7 +130,7 @@ jobs:
       - name: Merge diagnostics artifacts
         uses: actions/upload-artifact/merge@v7
         with:
-          name: all-test-diagnostics
-          pattern: test-diagnostics-*
+          name: all-test-diagnostics${{ inputs.artifact-suffix }}
+          pattern: test-diagnostics${{ inputs.artifact-suffix }}-*
           separate-directories: true
           delete-merged: true

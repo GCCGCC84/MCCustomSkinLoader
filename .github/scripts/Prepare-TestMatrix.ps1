@@ -97,6 +97,34 @@ Log "Generating test matrix"
 $manifestEntries = @{}
 foreach ($entry in $mojangManifest.versions) { $manifestEntries[[string]$entry.id] = $entry }
 
+# Temporary sweep: VERSION_RANGE="start..end" selects every snapshot/release inside that time window.
+$versionRange = $env:VERSION_RANGE
+if ($versionRange) {
+    $bounds = @($versionRange -split "\.\.", 2)
+    if ($bounds.Count -ne 2 -or -not $manifestEntries.ContainsKey($bounds[0]) -or -not $manifestEntries.ContainsKey($bounds[1])) {
+        throw "Invalid VERSION_RANGE: $versionRange"
+    }
+    $boundTimeA = [datetime]$manifestEntries[$bounds[0]].releaseTime
+    $boundTimeB = [datetime]$manifestEntries[$bounds[1]].releaseTime
+    $rangeStart = if ($boundTimeA -le $boundTimeB) { $boundTimeA } else { $boundTimeB }
+    $rangeEnd   = if ($boundTimeA -le $boundTimeB) { $boundTimeB } else { $boundTimeA }
+    $gameVersions = @($mojangManifest.versions | Where-Object {
+        ($_.type -eq "release" -or $_.type -eq "snapshot") -and [datetime]$_.releaseTime -ge $rangeStart -and [datetime]$_.releaseTime -le $rangeEnd
+    } | Sort-Object { [datetime]$_.releaseTime } | ForEach-Object { [string]$_.id })
+}
+
+# Split large sweeps across several workflow calls to stay under the 256-job matrix limit.
+$shardCount = if ($env:SHARD_COUNT) { [int]$env:SHARD_COUNT } else { 1 }
+if ($shardCount -gt 1) {
+    $shardIndex = [int]$env:SHARD_INDEX
+    $gameVersions = @(for ($i = 0; $i -lt $gameVersions.Count; $i++) {
+        if ($i % $shardCount -eq $shardIndex) { $gameVersions[$i] }
+    })
+}
+
+# Release list used to map each snapshot to the release it belongs to (for ExternalArgs.psd1).
+$releaseEntries = @($mojangManifest.versions | Where-Object { [string]$_.type -eq "release" } | Sort-Object { [datetime]$_.releaseTime })
+
 # Per loader: game-version support lookup, installer version resolver, download URL template.
 $loaderSpecs = [ordered]@{
     fabric   = @{ Supported = $fabricSupported;       Version = { $installerVersion.fabric };                Jar = "https://maven.fabricmc.net/net/fabricmc/fabric-installer/{0}/fabric-installer-{0}.jar" }
@@ -110,6 +138,13 @@ foreach ($gameVersion in $gameVersions) {
     $entry = $manifestEntries[$gameVersion]
     if (-not $entry) { throw "Version not found in Mojang manifest: $gameVersion" }
 
+    # Snapshot ids are not System.Version values; use the next release for ExternalArgs matching.
+    $compareVersion = $gameVersion
+    if ([string]$entry.type -eq "snapshot") {
+        $nextRelease = @($releaseEntries | Where-Object { [datetime]$_.releaseTime -ge [datetime]$entry.releaseTime })[0]
+        if ($nextRelease) { $compareVersion = [string]$nextRelease.id }
+    }
+
     # Keep only the requested loaders that support this game version.
     $entryLoaders = @(foreach ($name in $loaderSpecs.Keys) {
         $spec = $loaderSpecs[$name]
@@ -120,10 +155,11 @@ foreach ($gameVersion in $gameVersions) {
     if ($entryLoaders.Count -eq 0) { Log "No loader available for $gameVersion, skipped"; continue }
 
     $matrixInclude += [pscustomobject]@{
-        version   = $gameVersion
-        json_url  = [string]$entry.url
-        json_sha1 = [string]$entry.sha1
-        loaders   = $entryLoaders
+        version      = $gameVersion
+        game_version = $compareVersion
+        json_url     = [string]$entry.url
+        json_sha1    = [string]$entry.sha1
+        loaders      = $entryLoaders
     }
 }
 
