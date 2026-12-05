@@ -1,0 +1,29 @@
+name: Snapshot Retry
+
+# Re-run the earliest snapshots whose client jars lack version.json.
+on:
+  push:
+    branches: [temp/snapshot-retry]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/build
+        with:
+          artifact-name: CustomSkinLoader-Snapshot-Retry-${{ github.run_number }}
+
+  test:
+    name: Test Retry
+    needs: build
+    uses: ./.github/workflows/test.yml
+    with:
+      artifact-name: CustomSkinLoader-Snapshot-Retry-${{ github.run_number }}
+      version-range: '18w43b..18w47a'
+      shard-index: '0'
+      shard-count: '1'
+      artifact-suffix: '-r'
