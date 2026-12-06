@@ -43,7 +43,7 @@ public class MC145102FixTransformer implements ClassFileTransformer {
                 sb.append(buffer, 0, len);
             }
 
-            Pattern pattern = Pattern.compile("\"name\"\\s*:\\s*\"([^\"]*)\"");
+            Pattern pattern = Pattern.compile("\"release_target\"\\s*:\\s*\"([^\"]*)\"");
             Matcher matcher = pattern.matcher(sb.toString());
             if (matcher.find()) {
                 this.version = matcher.group(1);
