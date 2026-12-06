@@ -132,9 +132,9 @@ if (-not $failed) {
             $reason = Wait-LoggedProcess $client @($clientLog, $cslLog) { $state.SkinLoaded } "deadline, no skin marker after $($DeadlineMinutes) minutes"
 
             if (-not $reason) {
-                # Wait for the "Chat message can't be verified" popup to close; otherwise it blocks the Tab player list.
-                Write-Host "[$clientName] skin loaded, waiting 15 seconds"
-                Start-Sleep -Seconds 15
+                # Take the screenshot right after the skin marker; some snapshots crash during later rendering.
+                Write-Host "[$clientName] skin loaded, capturing screenshot"
+                Start-Sleep -Seconds 2
                 $game = Get-Process -Name java -ErrorAction SilentlyContinue |
                         Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like "Minecraft*" } | Select-Object -First 1
                 if (-not $game) { Write-Host "[keys] Minecraft window not found"; $reason = "window not found" }
