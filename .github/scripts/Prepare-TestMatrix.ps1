@@ -118,6 +118,15 @@ if (-not $versionRange -and $env:VERSION_LIST) {
     $gameVersions = @($env:VERSION_LIST -split "," | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 }
 
+# Feasibility run: these snapshots ship a server jar that crashes on startup, so no world can be entered.
+$skipVersions = @("1.16.2-pre2", "20w20a")
+foreach ($skipVersion in $skipVersions) {
+    if ($gameVersions -contains $skipVersion) {
+        Log "Skipping $skipVersion (broken upstream server jar)"
+    }
+}
+$gameVersions = @($gameVersions | Where-Object { $skipVersions -notcontains $_ })
+
 # Split large sweeps across several workflow calls to stay under the 256-job matrix limit.
 $shardCount = if ($env:SHARD_COUNT) { [int]$env:SHARD_COUNT } else { 1 }
 if ($shardCount -gt 1) {

@@ -22,6 +22,7 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.IincInsnNode;
 import org.objectweb.asm.tree.InsnList;
+import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
@@ -62,6 +63,8 @@ public class MC145102FixTransformer implements ClassFileTransformer {
             return transformMinecraftWithFallback(loader, classfileBuffer, false);
         } else if ("net/minecraft/client/Minecraft".equals(className)) {
             return transformMinecraftWithFallback(loader, classfileBuffer, true);
+        } else if ("net/minecraft/class_778".equals(className)) {
+            return guardNullModel(loader, classfileBuffer);
         } else if ("net/minecraft/class_425".equals(className)) {
             byte[] result = transformLoadingOverlay(loader, classfileBuffer, "field_17771");
             return result != null ? result : transformLoadingOverlay(loader, classfileBuffer, "field_212979_g");
@@ -70,6 +73,35 @@ public class MC145102FixTransformer implements ClassFileTransformer {
             return result != null ? result : transformLoadingOverlay(loader, classfileBuffer, "field_17771");
         }
         return null;
+    }
+
+    // Feasibility guard: skip rendering a block whose model is not baked yet (missing model is null before reload).
+    private static byte[] guardNullModel(ClassLoader loader, byte[] classfileBuffer) {
+        ClassNode classNode = new ClassNode();
+        new ClassReader(classfileBuffer).accept(classNode, ClassReader.EXPAND_FRAMES);
+        boolean modified = false;
+        for (MethodNode method : classNode.methods) {
+            if (!"method_3374".equals(method.name) || Type.getArgumentTypes(method.desc).length < 3) {
+                continue;
+            }
+            LabelNode ok = new LabelNode();
+            InsnList check = new InsnList();
+            check.add(new VarInsnNode(Opcodes.ALOAD, 2));
+            check.add(new JumpInsnNode(Opcodes.IFNONNULL, ok));
+            check.add(new InsnNode(Opcodes.ICONST_0));
+            check.add(new InsnNode(Opcodes.IRETURN));
+            check.add(ok);
+            method.instructions.insert(check);
+            modified = true;
+            System.out.println("[MC145102Fix] guarded null model in " + method.name + method.desc);
+            break;
+        }
+        if (!modified) {
+            return null;
+        }
+        ClassWriter writer = createClassWriter(loader);
+        classNode.accept(writer);
+        return writer.toByteArray();
     }
 
     // Feasibility hack: the lambda layout changes inside a release cycle, so try all known layouts.
@@ -89,8 +121,11 @@ public class MC145102FixTransformer implements ClassFileTransformer {
                 continue;
             }
             try {
-                return transformMinecraft(loader, classfileBuffer, target);
+                byte[] result = transformMinecraft(loader, classfileBuffer, target);
+                System.out.println("[MC145102Fix] applied " + target.l1Name + target.l1Desc);
+                return result;
             } catch (Throwable ignored) {
+                System.out.println("[MC145102Fix] target mismatch " + target.l1Name + target.l1Desc);
             }
         }
         return null;
