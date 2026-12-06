@@ -1,0 +1,30 @@
+name: Snapshot Render Test
+
+# Temporary workflow: verify the MC145102Fix release_target fallback on the
+# snapshots that used to crash with "Tesselating block in world".
+on:
+  push:
+    branches: [temp/snapshot-264-render]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/build
+        with:
+          artifact-name: CustomSkinLoader-Render-${{ github.run_number }}
+
+  test:
+    name: Test Render
+    needs: build
+    uses: ./.github/workflows/test.yml
+    with:
+      artifact-name: CustomSkinLoader-Render-${{ github.run_number }}
+      version-range: '19w08a..20w51a'
+      shard-index: '0'
+      shard-count: '1'
+      artifact-suffix: '-render'
