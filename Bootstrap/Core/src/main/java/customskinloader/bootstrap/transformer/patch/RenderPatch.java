@@ -43,7 +43,7 @@ public final class RenderPatch extends PatchSupport {
         // 24w33a ~ 1.21.8 (1.21.2 ~ 1.21.8)
         this.optionalRule("cape-layer.render.v3", CAPE_LAYER, "[768,772],[0x400000CD,0x40000103]", context ->
             this.replaceEntitySolidWithTranslucent(
-                context, context.findMethod(CAPE_LAYER, "render", "(" + objectDesc(POSE_STACK) + objectDesc(MULTI_BUFFER_SOURCE) + "I" + objectDesc(PLAYER_RENDER_STATE) + "FF)V"),
+                context, context.findMethod(CAPE_LAYER, "render", "(" + objectDesc(POSE_STACK) + objectDesc(MULTI_BUFFER_SOURCE) + "I" + objectDesc(AVATAR_RENDER_STATE) + "FF)V"),
                 RENDER_TYPE));
         // 25w31a ~ 25w42a (1.21.9 ~ 1.21.10)
         this.optionalRule("cape-layer.submit.v1", CAPE_LAYER, "773,[0x40000104,0x40000112]", context ->

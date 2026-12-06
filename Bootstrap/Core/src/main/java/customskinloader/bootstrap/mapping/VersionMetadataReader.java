@@ -11,6 +11,7 @@ import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.IntInsnNode;
 import org.objectweb.asm.tree.LdcInsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
 import java.io.IOException;
@@ -62,6 +63,7 @@ public final class VersionMetadataReader {
     private static void readProtocolVersionFromRealmsSharedConstants() {
         InputStream resourceStream = ClassLoader.getSystemClassLoader().getResourceAsStream("net/minecraft/realms/RealmsSharedConstants.class");
         if (resourceStream == null) {
+            readProtocolVersionFromMinecraftServer();
             return;
         }
 
@@ -92,6 +94,50 @@ public final class VersionMetadataReader {
 
                 FieldInsnNode fieldInsnNode = (FieldInsnNode) instruction;
                 if (classNode.name.equals(fieldInsnNode.owner) && NETWORK_PROTOCOL_VERSION_FIELD.equals(fieldInsnNode.name) && "I".equals(fieldInsnNode.desc)) {
+                    instruction = instruction.getPrevious();
+                    int opcode = instruction.getOpcode();
+                    if (opcode >= Opcodes.ICONST_M1 && opcode <= Opcodes.ICONST_5) {
+                        VERSIONS[0] = opcode - Opcodes.ICONST_0;
+                    } else if (opcode >= Opcodes.BIPUSH && opcode <= Opcodes.SIPUSH) {
+                        VERSIONS[0] = ((IntInsnNode) instruction).operand;
+                    } else if (opcode == Opcodes.LDC) {
+                        Object constant = ((LdcInsnNode) instruction).cst;
+                        if (constant instanceof Integer) {
+                            VERSIONS[0] = (int) constant;
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    private static void readProtocolVersionFromMinecraftServer() {
+        InputStream resourceStream = ClassLoader.getSystemClassLoader().getResourceAsStream("net/minecraft/server/MinecraftServer.class");
+        if (resourceStream == null) {
+            return;
+        }
+
+        ClassNode classNode = new ClassNode();
+        try (InputStream inputStream = resourceStream) {
+            ClassReader classReader = new ClassReader(inputStream);
+            classReader.accept(classNode, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        } catch (IOException ignored) {
+
+        }
+
+        for (MethodNode methodNode : classNode.methods) {
+            if (!"run".equals(methodNode.name) || !"()V".equals(methodNode.desc)) {
+                continue;
+            }
+
+            for (AbstractInsnNode instruction : methodNode.instructions.toArray()) {
+                if (instruction.getOpcode() != Opcodes.INVOKESPECIAL) {
+                    continue;
+                }
+
+                MethodInsnNode methodInsnNode = (MethodInsnNode) instruction;
+                if ("<init>".equals(methodInsnNode.name) && "(Ljava/lang/String;I)V".equals(methodInsnNode.desc)) {
                     instruction = instruction.getPrevious();
                     int opcode = instruction.getOpcode();
                     if (opcode >= Opcodes.ICONST_M1 && opcode <= Opcodes.ICONST_5) {

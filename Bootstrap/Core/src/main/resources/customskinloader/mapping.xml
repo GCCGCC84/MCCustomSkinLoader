@@ -213,11 +213,11 @@
         <method name="render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;FFFFFFF)V">
             <name type="intermediary" version="[556,560]">method_4177</name> <!-- 19w39a ~ 19w44a -->
         </method>
-        <method name="render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/renderer/entity/state/PlayerRenderState;FF)V">
+        <method name="render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/renderer/entity/state/AvatarRenderState;FF)V">
             <name type="intermediary" version="[768,772],[0x400000CD,0x40000103]">method_4177</name> <!-- 24w33a ~ 1.21.8 (1.21.2 ~ 1.21.8) -->
         </method>
         <method name="submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/AvatarRenderState;FF)V">
-            <name type="intermediary" version="[773,774],[0x40000104,0x4000011E]">method_4177</name> <!-- 25w31a ~ 1.21.11 (1.21.9 ~ 1.21.11) -->
+            <name type="intermediary" version="773,774,[0x40000104,0x4000011E]">method_4177</name> <!-- 25w31a ~ 1.21.11 (1.21.9 ~ 1.21.11) -->
         </method>
     </class>
     <class name="net/minecraft/client/renderer/entity/player/PlayerRenderer">
@@ -233,10 +233,9 @@
         </method>
     </class>
     <class name="net/minecraft/client/renderer/entity/state/AvatarRenderState">
-        <name type="intermediary" version="773,774,[0x40000104,0x4000011E]">net/minecraft/class_10055</name> <!-- 25w31a ~ 1.21.11 (1.21.9 ~ 1.21.11) -->
-    </class>
-    <class name="net/minecraft/client/renderer/entity/state/PlayerRenderState">
-        <name type="intermediary" version="[768,772],[0x400000CD,0x40000103]">net/minecraft/class_10055</name> <!-- 24w33a ~ 1.21.8 (1.21.2 ~ 1.21.8) -->
+        <name type="srg" version="[768,772]">net/minecraft/client/renderer/entity/state/PlayerRenderState</name> <!-- 1.21.2 ~ 1.21.8 -->
+        <name type="intermediary" version="[768,774],[0x400000CD,0x4000011E]">net/minecraft/class_10055</name> <!-- 24w33a ~ 1.21.11 (1.21.2 ~ 1.21.11) -->
+        <name type="official" version="[768,772]">net/minecraft/client/renderer/entity/state/PlayerRenderState</name> <!-- 1.21.2 ~ 1.21.8 -->
     </class>
     <class name="net/minecraft/client/renderer/rendertype/RenderType">
         <name type="srg" version="[573,773]">net/minecraft/client/renderer/RenderType</name> <!-- 1.15 ~ 1.21.10 -->
@@ -340,16 +339,15 @@
             <name type="intermediary" version="773,774,[0x40000109,0x4000011E]">field_62487</name> <!-- 25w35a ~ 1.21.11 (1.21.9 ~ 1.21.11) -->
         </field>
         <method name="get(Lcom/mojang/authlib/GameProfile;)Ljava/util/concurrent/CompletableFuture;">
-            <name type="intermediary" version="773,774,[0x40000107,0x4000011E]">method_52863</name> <!-- 25w34a ~ 1.21.11 (1.21.9 ~ 1.21.11) -->
+            <name type="srg" version="764,765">m_293351_</name> <!-- 1.20.2 ~ 1.20.4 -->
+            <name type="srg" version="[766,772]">getOrLoad</name> <!-- 1.20.5 ~ 1.21.8 -->
+            <name type="intermediary" version="[764,774],[0x40000090,0x4000011E]">method_52863</name> <!-- 23w31a ~ 1.21.11 (1.20.2 ~ 1.21.11) -->
+            <name type="official" version="[764,772]">getOrLoad</name> <!-- 1.20.2 ~ 1.21.8 -->
         </method>
         <method name="getInsecureSkinInformation(Lcom/mojang/authlib/GameProfile;)Ljava/util/Map;">
             <name type="srg" version="[,754]">func_152788_a</name> <!-- 1.16.5- -->
             <name type="srg" version="[756,763]">m_118815_</name> <!-- 1.17.1 ~ 1.20.1 -->
             <name type="intermediary" version="[441,763],[801,803],[0x40000001,0x4000008E]">method_4654</name> <!-- 18w43b ~ 1.20.1 (1.14 ~ 1.20.1) -->
-        </method>
-        <method name="getOrLoad(Lcom/mojang/authlib/GameProfile;)Ljava/util/concurrent/CompletableFuture;">
-            <name type="srg" version="764,765">m_293351_</name> <!-- 1.20.2 ~ 1.20.4 -->
-            <name type="intermediary" version="[764,772],[0x40000090,0x40000106]">method_52863</name> <!-- 23w31a ~ 25w33a (1.20.2 ~ 1.21.8) -->
         </method>
         <method name="lambda$registerSkins$4(Lcom/mojang/authlib/GameProfile;ZLnet/minecraft/client/resources/SkinManager$SkinTextureCallback;)V">
             <name type="srg" version="[404,498]">func_210275_a</name> <!-- 1.13.2 ~ 1.14.4 -->

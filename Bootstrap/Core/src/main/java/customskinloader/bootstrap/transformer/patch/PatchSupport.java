@@ -61,7 +61,6 @@ abstract class PatchSupport implements TransformationRuleProvider, Opcodes {
     protected static final String ABSTRACT_CLIENT_PLAYER = "net/minecraft/client/player/AbstractClientPlayer";
     protected static final String CAPE_LAYER = "net/minecraft/client/renderer/entity/layers/CapeLayer";
     protected static final String AVATAR_RENDER_STATE = "net/minecraft/client/renderer/entity/state/AvatarRenderState";
-    protected static final String PLAYER_RENDER_STATE = "net/minecraft/client/renderer/entity/state/PlayerRenderState";
     protected static final String PLAYER_RENDERER = "net/minecraft/client/renderer/entity/player/PlayerRenderer";
     protected static final String RENDER_TYPE = "net/minecraft/client/renderer/rendertype/RenderType";
     protected static final String RENDER_TYPES = "net/minecraft/client/renderer/rendertype/RenderTypes";

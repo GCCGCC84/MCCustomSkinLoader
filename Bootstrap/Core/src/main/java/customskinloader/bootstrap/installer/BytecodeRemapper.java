@@ -1,6 +1,5 @@
 package customskinloader.bootstrap.installer;
 
-import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.util.Arrays;
