@@ -83,33 +83,31 @@ public final class VersionMetadataReader {
         }
 
         for (MethodNode methodNode : classNode.methods) {
-            if (!"<clinit>".equals(methodNode.name)) {
-                continue;
-            }
-
-            for (AbstractInsnNode instruction : methodNode.instructions.toArray()) {
-                if (instruction.getOpcode() != Opcodes.PUTSTATIC) {
-                    continue;
-                }
-
-                FieldInsnNode fieldInsnNode = (FieldInsnNode) instruction;
-                if (classNode.name.equals(fieldInsnNode.owner) && NETWORK_PROTOCOL_VERSION_FIELD.equals(fieldInsnNode.name) && "I".equals(fieldInsnNode.desc)) {
-                    instruction = instruction.getPrevious();
-                    int opcode = instruction.getOpcode();
-                    if (opcode >= Opcodes.ICONST_M1 && opcode <= Opcodes.ICONST_5) {
-                        VERSIONS[0] = opcode - Opcodes.ICONST_0;
-                    } else if (opcode >= Opcodes.BIPUSH && opcode <= Opcodes.SIPUSH) {
-                        VERSIONS[0] = ((IntInsnNode) instruction).operand;
-                    } else if (opcode == Opcodes.LDC) {
-                        Object constant = ((LdcInsnNode) instruction).cst;
-                        if (constant instanceof Integer) {
-                            VERSIONS[0] = (int) constant;
+            if ("<clinit>".equals(methodNode.name)) {
+                for (AbstractInsnNode instruction : methodNode.instructions.toArray()) {
+                    if (instruction.getOpcode() == Opcodes.PUTSTATIC) {
+                        FieldInsnNode fieldInsnNode = (FieldInsnNode) instruction;
+                        if (classNode.name.equals(fieldInsnNode.owner) && NETWORK_PROTOCOL_VERSION_FIELD.equals(fieldInsnNode.name) && "I".equals(fieldInsnNode.desc)) {
+                            instruction = instruction.getPrevious();
+                            int opcode = instruction.getOpcode();
+                            if (opcode >= Opcodes.ICONST_M1 && opcode <= Opcodes.ICONST_5) {
+                                VERSIONS[0] = opcode - Opcodes.ICONST_0;
+                            } else if (opcode >= Opcodes.BIPUSH && opcode <= Opcodes.SIPUSH) {
+                                VERSIONS[0] = ((IntInsnNode) instruction).operand;
+                            } else if (opcode == Opcodes.LDC) {
+                                Object constant = ((LdcInsnNode) instruction).cst;
+                                if (constant instanceof Integer) {
+                                    VERSIONS[0] = (int) constant;
+                                }
+                            }
+                            return;
                         }
                     }
-                    break;
                 }
             }
         }
+
+        readProtocolVersionFromMinecraftServer();
     }
 
     private static void readProtocolVersionFromMinecraftServer() {
@@ -127,30 +125,26 @@ public final class VersionMetadataReader {
         }
 
         for (MethodNode methodNode : classNode.methods) {
-            if (!"run".equals(methodNode.name) || !"()V".equals(methodNode.desc)) {
-                continue;
-            }
-
-            for (AbstractInsnNode instruction : methodNode.instructions.toArray()) {
-                if (instruction.getOpcode() != Opcodes.INVOKESPECIAL) {
-                    continue;
-                }
-
-                MethodInsnNode methodInsnNode = (MethodInsnNode) instruction;
-                if ("<init>".equals(methodInsnNode.name) && "(Ljava/lang/String;I)V".equals(methodInsnNode.desc)) {
-                    instruction = instruction.getPrevious();
-                    int opcode = instruction.getOpcode();
-                    if (opcode >= Opcodes.ICONST_M1 && opcode <= Opcodes.ICONST_5) {
-                        VERSIONS[0] = opcode - Opcodes.ICONST_0;
-                    } else if (opcode >= Opcodes.BIPUSH && opcode <= Opcodes.SIPUSH) {
-                        VERSIONS[0] = ((IntInsnNode) instruction).operand;
-                    } else if (opcode == Opcodes.LDC) {
-                        Object constant = ((LdcInsnNode) instruction).cst;
-                        if (constant instanceof Integer) {
-                            VERSIONS[0] = (int) constant;
+            if ("run".equals(methodNode.name) && "()V".equals(methodNode.desc)) {
+                for (AbstractInsnNode instruction : methodNode.instructions.toArray()) {
+                    if (instruction.getOpcode() == Opcodes.INVOKESPECIAL) {
+                        MethodInsnNode methodInsnNode = (MethodInsnNode) instruction;
+                        if ("<init>".equals(methodInsnNode.name) && "(Ljava/lang/String;I)V".equals(methodInsnNode.desc)) {
+                            instruction = instruction.getPrevious();
+                            int opcode = instruction.getOpcode();
+                            if (opcode >= Opcodes.ICONST_M1 && opcode <= Opcodes.ICONST_5) {
+                                VERSIONS[0] = opcode - Opcodes.ICONST_0;
+                            } else if (opcode >= Opcodes.BIPUSH && opcode <= Opcodes.SIPUSH) {
+                                VERSIONS[0] = ((IntInsnNode) instruction).operand;
+                            } else if (opcode == Opcodes.LDC) {
+                                Object constant = ((LdcInsnNode) instruction).cst;
+                                if (constant instanceof Integer) {
+                                    VERSIONS[0] = (int) constant;
+                                }
+                            }
+                            break;
                         }
                     }
-                    break;
                 }
             }
         }
