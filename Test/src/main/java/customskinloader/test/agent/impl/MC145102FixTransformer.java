@@ -74,8 +74,17 @@ public class MC145102FixTransformer implements ClassFileTransformer {
 
     // Feasibility hack: the lambda layout changes inside a release cycle, so try all known layouts.
     private static byte[] transformMinecraftWithFallback(ClassLoader loader, byte[] classfileBuffer, boolean isForge) {
-        for (String candidate : new String[]{"1.16", "1.15", "1.14"}) {
-            Target target = targetFor(candidate, isForge);
+        List<Target> targets = new ArrayList<>();
+        targets.add(targetFor("1.16", isForge));
+        if (!isForge) {
+            // 1.15-pre1..4: splash callback is (List, CompletableFuture, Optional)V with a nested (Optional)V lambda.
+            targets.add(new Target("net/minecraft/class_442",
+                "method_18503", "(Ljava/util/List;Ljava/util/concurrent/CompletableFuture;Ljava/util/Optional;)V",
+                "method_24040", "(Ljava/util/Optional;)V"));
+        }
+        targets.add(targetFor("1.15", isForge));
+        targets.add(targetFor("1.14", isForge));
+        for (Target target : targets) {
             if (target == null) {
                 continue;
             }
