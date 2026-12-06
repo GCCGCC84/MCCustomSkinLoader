@@ -49,6 +49,12 @@ public final class VersionMetadataReader {
             }
 
             JsonObject rootObject = rootElement.getAsJsonObject();
+            // Feasibility hack: the April Fools 3D Shareware build reports protocol_version 1 but is 1.14-based.
+            JsonElement nameElement = rootObject.get("name");
+            if (nameElement != null && !nameElement.isJsonNull() && nameElement.getAsString().contains("3D Shareware")) {
+                VERSIONS[0] = 441;
+                return;
+            }
             for (int i = 0; i < VERSION_KEYS.length; i++) {
                 JsonElement versionElement = rootObject.get(VERSION_KEYS[i]);
                 if (versionElement != null && !versionElement.isJsonNull()) {
