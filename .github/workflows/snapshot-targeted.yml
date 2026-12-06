@@ -23,7 +23,7 @@ jobs:
     uses: ./.github/workflows/test.yml
     with:
       artifact-name: CustomSkinLoader-Targeted-${{ github.run_number }}
-      version-list: '1.15-pre1,1.15-pre2,1.15-pre3,1.15-pre4,3D Shareware v1.34'
+      version-list: '1.15-pre3'
       shard-index: '0'
       shard-count: '1'
       artifact-suffix: '-targeted'

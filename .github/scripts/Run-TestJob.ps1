@@ -132,9 +132,9 @@ if (-not $failed) {
             $reason = Wait-LoggedProcess $client @($clientLog, $cslLog) { $state.SkinLoaded } "deadline, no skin marker after $($DeadlineMinutes) minutes"
 
             if (-not $reason) {
-                # Take the screenshot right after the skin marker; some snapshots crash during later rendering.
-                Write-Host "[$clientName] skin loaded, capturing screenshot"
-                Start-Sleep -Seconds 2
+                # Wait for the world to finish loading, then take several screenshots so a late render crash cannot lose them.
+                Write-Host "[$clientName] skin loaded, capturing screenshots"
+                Start-Sleep -Seconds 10
                 $game = Get-Process -Name java -ErrorAction SilentlyContinue |
                         Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like "Minecraft*" } | Select-Object -First 1
                 if (-not $game) { Write-Host "[keys] Minecraft window not found"; $reason = "window not found" }
@@ -143,14 +143,14 @@ if (-not $failed) {
                     $w = $game.MainWindowHandle
                     Send-GameKey $w 0x74 $true; Send-GameKey $w 0x74 $false; Start-Sleep -Milliseconds 500  # F5: switch to third-person view
                     Send-GameKey $w 0x09 $true; Start-Sleep -Milliseconds 500                               # press and hold Tab (player list)
-                    Send-GameKey $w 0x71 $true; Send-GameKey $w 0x71 $false; Start-Sleep -Milliseconds 500  # F2: take screenshot
-                    Send-GameKey $w 0x09 $false                                                             # release Tab
-                    $screenshotDeadline = (Get-Date).AddSeconds(30)
+                    $screenshotDeadline = (Get-Date).AddSeconds(12)
                     $captured = $false
                     while ((Get-Date) -lt $screenshotDeadline) {
-                        if (@(Get-ChildItem -LiteralPath $ScreenshotsDir -File -ErrorAction SilentlyContinue).Count -gt $shotsBefore) { $captured = $true; break }
-                        Start-Sleep -Milliseconds 500
+                        Send-GameKey $w 0x71 $true; Send-GameKey $w 0x71 $false; Start-Sleep -Milliseconds 500  # F2: take screenshot
+                        if (@(Get-ChildItem -LiteralPath $ScreenshotsDir -File -ErrorAction SilentlyContinue).Count -gt $shotsBefore) { $captured = $true }
+                        Start-Sleep -Seconds 2
                     }
+                    Send-GameKey $w 0x09 $false                                                             # release Tab
                     if ($captured) { Write-Host "[$clientName] screenshot captured" }
                     else { Write-Host "[$clientName] screenshot not found"; $reason = "screenshot not found" }
                 }
