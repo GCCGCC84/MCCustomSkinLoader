@@ -35,7 +35,10 @@ public class MC145102FixTransformer implements ClassFileTransformer {
 
     public MC145102FixTransformer() {
         try (InputStream is = ClassLoader.getSystemResourceAsStream("version.json");
-             InputStreamReader isr = new InputStreamReader(is)) {
+             InputStreamReader isr = is == null ? null : new InputStreamReader(is)) {
+            if (isr == null) {
+                return;
+            }
             StringBuilder sb = new StringBuilder();
             char[] buffer = new char[4096];
             int len;
@@ -56,13 +59,30 @@ public class MC145102FixTransformer implements ClassFileTransformer {
     @Override
     public byte[] transform(ClassLoader loader, String className, Class<?> classBeingRedefined, ProtectionDomain protectionDomain, byte[] classfileBuffer) {
         if ("net/minecraft/class_310".equals(className)) {
-            return transformMinecraft(loader, classfileBuffer, targetFor(this.version, false));
+            return transformMinecraftWithFallback(loader, classfileBuffer, false);
         } else if ("net/minecraft/client/Minecraft".equals(className)) {
-            return transformMinecraft(loader, classfileBuffer, targetFor(this.version, true));
-        } else if ("net/minecraft/class_425".equals(className) && !this.version.startsWith("1.14")) {
-            return transformLoadingOverlay(loader, classfileBuffer, "field_17771");
+            return transformMinecraftWithFallback(loader, classfileBuffer, true);
+        } else if ("net/minecraft/class_425".equals(className)) {
+            byte[] result = transformLoadingOverlay(loader, classfileBuffer, "field_17771");
+            return result != null ? result : transformLoadingOverlay(loader, classfileBuffer, "field_212979_g");
         } else if ("net/minecraft/client/gui/ResourceLoadProgressGui".equals(className)) {
-            return transformLoadingOverlay(loader, classfileBuffer, "field_212979_g");
+            byte[] result = transformLoadingOverlay(loader, classfileBuffer, "field_212979_g");
+            return result != null ? result : transformLoadingOverlay(loader, classfileBuffer, "field_17771");
+        }
+        return null;
+    }
+
+    // Feasibility hack: the lambda layout changes inside a release cycle, so try all known layouts.
+    private static byte[] transformMinecraftWithFallback(ClassLoader loader, byte[] classfileBuffer, boolean isForge) {
+        for (String candidate : new String[]{"1.16", "1.15", "1.14"}) {
+            Target target = targetFor(candidate, isForge);
+            if (target == null) {
+                continue;
+            }
+            try {
+                return transformMinecraft(loader, classfileBuffer, target);
+            } catch (Throwable ignored) {
+            }
         }
         return null;
     }
@@ -135,6 +155,7 @@ public class MC145102FixTransformer implements ClassFileTransformer {
     private static byte[] transformLoadingOverlay(ClassLoader loader, byte[] classfileBuffer, String fieldName) {
         ClassNode classNode = new ClassNode();
         new ClassReader(classfileBuffer).accept(classNode, ClassReader.EXPAND_FRAMES);
+        boolean modified = false;
 
         for (MethodNode method : classNode.methods) {
             if (method.tryCatchBlocks == null || method.tryCatchBlocks.isEmpty()) {
@@ -169,10 +190,14 @@ public class MC145102FixTransformer implements ClassFileTransformer {
                 method.instructions.insert(start, newStart);
                 method.instructions.insertBefore(newStart, moved);
                 tryCatch.start = newStart;
+                modified = true;
                 break;
             }
         }
 
+        if (!modified) {
+            return null;
+        }
         ClassWriter writer = createClassWriter(loader);
         classNode.accept(writer);
         return writer.toByteArray();

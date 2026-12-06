@@ -338,11 +338,30 @@ foreach ($installer in $installers) {
         "neoforge" { @("-jar", $installerPath, "--installClient", $ClientDir) }
     }
     & $InstallerJava @arguments 2>&1 | Out-File -FilePath $installerLog -Encoding utf8 -Append
-    "ExitCode: $LASTEXITCODE" | Out-File -FilePath $installerLog -Encoding utf8 -Append
+    $installerExit = $LASTEXITCODE
+    "ExitCode: $installerExit" | Out-File -FilePath $installerLog -Encoding utf8 -Append
     # The forge test jar drops its own log into the current directory; archive it too.
     $selfLog = Join-Path $WorkingDirectory "$(Split-Path -Leaf $installerPath).log"
     if (Test-Path -LiteralPath $selfLog) { Move-Item -LiteralPath $selfLog -Destination (Join-Path $InstallerLogsDir "$loader-$MinecraftVersion-installer.log") -Force }
-    if ($LASTEXITCODE -ne 0) { throw "[$loader] failed to install for $MinecraftVersion (exit code $LASTEXITCODE)" }
+    if ($installerExit -ne 0 -and $loader -eq "fabric" -and $MinecraftVersion -match " ") {
+        # Feasibility fallback: the Fabric installer does not URL-encode spaces in the version id.
+        Write-Step "[fabric] fallback profile install for $MinecraftVersion"
+        try {
+            $encodedVersion = [uri]::EscapeDataString($MinecraftVersion)
+            $loaderVersions = Invoke-RestMethod -Uri "https://meta.fabricmc.net/v2/versions/loader" -TimeoutSec 60
+            $loaderVersion = [string]@($loaderVersions)[0].version
+            $profile = Invoke-RestMethod -Uri "https://meta.fabricmc.net/v2/versions/loader/$encodedVersion/$loaderVersion/profile/json" -TimeoutSec 60
+            $profileId = [string]$profile.id
+            $profileDir = Join-Path $VersionsDir $profileId
+            New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
+            $profile | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $profileDir "$profileId.json") -Encoding utf8
+            "Fallback profile installed: $profileId (loader $loaderVersion)" | Out-File -FilePath $installerLog -Encoding utf8 -Append
+            $installerExit = 0
+        } catch {
+            "Fallback profile install failed: $($_.Exception.Message)" | Out-File -FilePath $installerLog -Encoding utf8 -Append
+        }
+    }
+    if ($installerExit -ne 0) { throw "[$loader] failed to install for $MinecraftVersion (exit code $installerExit)" }
     # The installer has to produce exactly one new version folder, that is the client id.
     $newVersions = @(Get-ChildItem -LiteralPath $VersionsDir -Directory | Where-Object { $versionsBefore -notcontains $_.Name })
     if ($newVersions.Count -ne 1) { throw "[$loader] expected one installed version for $MinecraftVersion, got $($newVersions.Count)" }
