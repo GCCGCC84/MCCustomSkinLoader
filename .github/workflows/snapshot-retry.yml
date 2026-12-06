@@ -3,7 +3,7 @@ name: Snapshot Retry
 # Re-run the earliest snapshots whose client jars lack version.json.
 on:
   push:
-    branches: [temp/snapshot-retry]
+    branches: [temp/snapshot-264-test]
   workflow_dispatch:
 
 jobs:
