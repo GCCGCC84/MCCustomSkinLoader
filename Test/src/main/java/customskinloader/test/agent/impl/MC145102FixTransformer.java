@@ -33,6 +33,7 @@ import org.objectweb.asm.tree.VarInsnNode;
 
 public class MC145102FixTransformer implements ClassFileTransformer {
     private String version;
+    private boolean shareware;
 
     public MC145102FixTransformer() {
         try (InputStream is = ClassLoader.getSystemResourceAsStream("version.json");
@@ -52,6 +53,10 @@ public class MC145102FixTransformer implements ClassFileTransformer {
             if (matcher.find()) {
                 this.version = matcher.group(1);
             }
+            Matcher nameMatcher = Pattern.compile("\"name\"\\s*:\\s*\"([^\"]*)\"").matcher(sb.toString());
+            if (nameMatcher.find()) {
+                this.shareware = nameMatcher.group(1).contains("3D Shareware");
+            }
         } catch (IOException e) {
             throw new RuntimeException("Failed to read version information from version.json", e);
         }
@@ -60,6 +65,9 @@ public class MC145102FixTransformer implements ClassFileTransformer {
     @Override
     public byte[] transform(ClassLoader loader, String className, Class<?> classBeingRedefined, ProtectionDomain protectionDomain, byte[] classfileBuffer) {
         if ("net/minecraft/class_310".equals(className)) {
+            if (this.shareware) {
+                return null;
+            }
             return transformMinecraftWithFallback(loader, classfileBuffer, false);
         } else if ("net/minecraft/client/Minecraft".equals(className)) {
             return transformMinecraftWithFallback(loader, classfileBuffer, true);
