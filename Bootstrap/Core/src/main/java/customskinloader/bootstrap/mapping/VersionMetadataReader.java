@@ -110,6 +110,11 @@ public final class VersionMetadataReader {
                 }
             }
         }
+
+        // Older snapshots (18w43b..18w47a) ship RealmsSharedConstants without the field.
+        if (VERSIONS[0] == 0) {
+            readProtocolVersionFromMinecraftServer();
+        }
     }
 
     private static void readProtocolVersionFromMinecraftServer() {

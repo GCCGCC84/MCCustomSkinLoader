@@ -1,7 +1,7 @@
 name: Beta
 on:
   push:
-    branches: ['**']
+    branches: ['15/26.4-citest']
 
 permissions:
   contents: write
