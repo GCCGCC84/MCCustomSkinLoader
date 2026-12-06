@@ -65,7 +65,7 @@ public class MC145102FixTransformer implements ClassFileTransformer {
             return transformMinecraftWithFallback(loader, classfileBuffer, true);
         } else if ("net/minecraft/class_778".equals(className)) {
             return guardNullModel(loader, classfileBuffer);
-        } else if ("net/minecraft/class_425".equals(className)) {
+        } else if ("net/minecraft/class_425".equals(className) && (this.version == null || !this.version.startsWith("1.14"))) {
             byte[] result = transformLoadingOverlay(loader, classfileBuffer, "field_17771");
             return result != null ? result : transformLoadingOverlay(loader, classfileBuffer, "field_212979_g");
         } else if ("net/minecraft/client/gui/ResourceLoadProgressGui".equals(className)) {
