@@ -12,6 +12,11 @@ on:
         required: false
         type: string
         default: ''
+      version-list:
+        description: Comma-separated version ids for a targeted rerun; ignored when version-range is set
+        required: false
+        type: string
+        default: ''
       shard-index:
         description: Zero-based shard index for a temporary sweep
         required: false
@@ -61,6 +66,7 @@ jobs:
         shell: pwsh
         env:
           VERSION_RANGE: ${{ inputs.version-range }}
+          VERSION_LIST: ${{ inputs.version-list }}
           SHARD_INDEX: ${{ inputs.shard-index }}
           SHARD_COUNT: ${{ inputs.shard-count }}
         run: ./.github/scripts/Prepare-TestMatrix.ps1

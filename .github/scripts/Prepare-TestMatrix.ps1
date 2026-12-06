@@ -113,6 +113,11 @@ if ($versionRange) {
     } | Sort-Object { [datetime]$_.releaseTime } | ForEach-Object { [string]$_.id })
 }
 
+# Temporary targeted rerun: VERSION_LIST="id1,id2,..." (ignored when VERSION_RANGE is set).
+if (-not $versionRange -and $env:VERSION_LIST) {
+    $gameVersions = @($env:VERSION_LIST -split "," | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+}
+
 # Split large sweeps across several workflow calls to stay under the 256-job matrix limit.
 $shardCount = if ($env:SHARD_COUNT) { [int]$env:SHARD_COUNT } else { 1 }
 if ($shardCount -gt 1) {

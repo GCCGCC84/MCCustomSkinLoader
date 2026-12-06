@@ -357,6 +357,7 @@ foreach ($installer in $installers) {
             $profile | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $profileDir "$profileId.json") -Encoding utf8
             "Fallback profile installed: $profileId (loader $loaderVersion)" | Out-File -FilePath $installerLog -Encoding utf8 -Append
             $installerExit = 0
+            $global:LASTEXITCODE = 0
         } catch {
             "Fallback profile install failed: $($_.Exception.Message)" | Out-File -FilePath $installerLog -Encoding utf8 -Append
         }
@@ -606,3 +607,5 @@ foreach ($versionObject in $allVersions) {
 
 "clients=$($clients -join ',')" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 Write-Step "Done. Java $javaComponent, clients: $($clients -join ', ')"
+
+exit 0
