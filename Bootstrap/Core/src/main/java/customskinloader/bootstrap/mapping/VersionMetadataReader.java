@@ -35,6 +35,7 @@ public final class VersionMetadataReader {
     private VersionMetadataReader() {
     }
 
+    // 18w47b+ (1.14+)
     private static void initializeVersions() {
         InputStream resourceStream = ClassLoader.getSystemClassLoader().getResourceAsStream(VERSION_JSON);
         if (resourceStream == null) {
@@ -60,10 +61,10 @@ public final class VersionMetadataReader {
         }
     }
 
+    // 1.13.2-
     private static void readProtocolVersionFromRealmsSharedConstants() {
         InputStream resourceStream = ClassLoader.getSystemClassLoader().getResourceAsStream("net/minecraft/realms/RealmsSharedConstants.class");
         if (resourceStream == null) {
-            readProtocolVersionFromMinecraftServer();
             return;
         }
 
@@ -110,6 +111,7 @@ public final class VersionMetadataReader {
         readProtocolVersionFromMinecraftServer();
     }
 
+    // 18w43b ~ 18w47a
     private static void readProtocolVersionFromMinecraftServer() {
         InputStream resourceStream = ClassLoader.getSystemClassLoader().getResourceAsStream("net/minecraft/server/MinecraftServer.class");
         if (resourceStream == null) {
